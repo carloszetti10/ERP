@@ -14,6 +14,6 @@
 
         public bool Ativo { get; set; }
 
-        public string? AssinaturaPadrao { get; set; }
+        public List<long> idVinculosLoja { get; set; }
     }
 }

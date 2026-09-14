@@ -41,7 +41,7 @@ namespace ERP.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(Policy = Permissoes.AdmLojaListarTodasLojas)]
+        [Authorize(Roles = "Administrador")]
         public async Task<ActionResult<List<LojaDto>>> ListarLojas()
         {
             var lojas = await _lojaService.ListarLojasAsync();
@@ -50,7 +50,8 @@ namespace ERP.API.Controllers
         }
 
         [HttpPut("{id:long}")]
-        [Authorize(Policy = Permissoes.AdmLojaListarTodasLojas)]
+        //[Authorize(Policy = Permissoes.AdmLojaListarTodasLojas)]
+        [Authorize(Roles = "Administrador")]
         public async Task<ActionResult<LojaDto>> AtualizarLoja( long id, [FromBody] AtualizarLojaDto dto)
         {
             var loja = await _lojaService.AtualizarLojaAsync(

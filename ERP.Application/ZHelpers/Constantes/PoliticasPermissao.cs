@@ -11,8 +11,19 @@ namespace ERP.Application.ZHelpers.Constantes
         public static void AdicionarPoliticas(AuthorizationOptions options)
         {
 
-            // adm
-     
+            // Adm Empresa
+            options.AddPolicy(Permissoes.FuncionarioCriar,
+               policy => policy.RequireClaim("Permissao", Permissoes.FuncionarioCriar));
+
+            options.AddPolicy(Permissoes.FuncionarioVisualizar,
+               policy => policy.RequireClaim("Permissao", Permissoes.FuncionarioVisualizar));
+
+            options.AddPolicy(Permissoes.FuncionarioAtualizar,
+              policy => policy.RequireClaim("Permissao", Permissoes.FuncionarioAtualizar));
+
+            options.AddPolicy(Permissoes.FuncionarioExcluir,
+              policy => policy.RequireClaim("Permissao", Permissoes.FuncionarioCriar));
+
             // vendedor
             options.AddPolicy(Permissoes.VendedorEmitirVenda,
                 policy => policy.RequireClaim("Permissao", Permissoes.VendedorEmitirVenda));

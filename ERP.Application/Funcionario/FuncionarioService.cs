@@ -74,16 +74,21 @@ namespace ERP.Application.Funcionario
         public async Task<FuncionarioDto?> BuscarPorId(long id)
         {
 
-            var tecnico = await _repository.BuscarPorId(id);
+            _usuarioLogado.RetornarExecaoSeNaoLogado();
+            long idEmpresa = (long)_usuarioLogado.IdEmpresa!;
+
+            var tecnico = await _repository.BuscarPorId(id, idEmpresa);
             if (tecnico == null)
                 return null;
 
             return FuncionarioMapper.ParaDto(tecnico);
         }
 
-        public async Task<List<FuncionarioDto>> Listar()
+        public async Task<List<FuncionarioDto>> ListarFuncionarioEmpresa()
         {
-            var tecnicos = await _repository.Listar();
+            _usuarioLogado.RetornarExecaoSeNaoLogado();
+            long idEmpresa = (long)_usuarioLogado.IdEmpresa!;
+            var tecnicos = await _repository.ListarFuncionarioEmpresa(idEmpresa);
 
             return tecnicos
                 .Select(FuncionarioMapper.ParaDto)
@@ -92,7 +97,9 @@ namespace ERP.Application.Funcionario
 
         public async Task<FuncionarioDto> Atualizar(long id, AtualizarFuncionarioDto dto)
         {
-            var funcionario = await _repository.BuscarPorId(id);
+            _usuarioLogado.RetornarExecaoSeNaoLogado();
+            long idEmpresa = (long)_usuarioLogado.IdEmpresa!;
+            var funcionario = await _repository.BuscarPorId(id, idEmpresa);
 
             if (funcionario == null)
                 throw new EntidadeNaoEncontradaException("Funcionário não encontrado.");
@@ -108,7 +115,7 @@ namespace ERP.Application.Funcionario
             };
             await _usuarioService.Atualizar(funcionario.UsuarioId, atualizarUsuarioDto);
             await _unidadeTrabalho.SalvarAlteracoesAsync();
-            var funcionarioAtualizado = await _repository.BuscarPorId(id);
+            var funcionarioAtualizado = await _repository.BuscarPorId(id, idEmpresa);
             return FuncionarioMapper.ParaDto(funcionarioAtualizado!);
         }
 
@@ -117,8 +124,10 @@ namespace ERP.Application.Funcionario
             try
             {
                 await _unidadeTrabalho.IniciarTransacaoAsync();
+                _usuarioLogado.RetornarExecaoSeNaoLogado();
+                long idEmpresa = (long)_usuarioLogado.IdEmpresa!;
 
-                var funcionario = await _repository.BuscarPorId(id);
+                var funcionario = await _repository.BuscarPorId(id, idEmpresa);
 
                 //ver se está em alguma Os
 
@@ -139,7 +148,9 @@ namespace ERP.Application.Funcionario
     
         public async Task<ResultadoPaginadoFuncionarioDto> ListarPaginado(FiltroFuncionarioDto filtro)
         {
-            var (item, total) = await _repository.ListarPaginado(filtro);
+            _usuarioLogado.RetornarExecaoSeNaoLogado();
+            long idEmpresa = (long)_usuarioLogado.IdEmpresa!;
+            var (item, total) = await _repository.ListarPaginado(filtro, idEmpresa);
 
             return new ResultadoPaginadoFuncionarioDto
             {

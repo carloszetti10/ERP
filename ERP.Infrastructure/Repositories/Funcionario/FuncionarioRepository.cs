@@ -21,11 +21,12 @@ namespace ERP.Infrastructure.Repositories.Funcionario
             return tecnico;
         }
 
-        public async Task<FuncionarioModel?> BuscarPorId(long id)
+        public async Task<FuncionarioModel?> BuscarPorId(long id, long idEmpresa)
         {
             return await _context.Funcionarios
                 .Include(x => x.Usuario)
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .Include(x => x.FuncionarioLojas)
+                .FirstOrDefaultAsync(x => x.Id == id && x.EmpresaId == idEmpresa);
         }
 
         public async Task<FuncionarioModel?> BuscarPorUsuarioId(string usuarioId)
@@ -35,10 +36,12 @@ namespace ERP.Infrastructure.Repositories.Funcionario
                 .FirstOrDefaultAsync(x => x.UsuarioId == usuarioId);
         }
 
-        public async Task<List<FuncionarioModel>> Listar()
+        public async Task<List<FuncionarioModel>> ListarFuncionarioEmpresa(long idEmpresa)
         {
             return await _context.Funcionarios
+                .Where(x => x.EmpresaId == idEmpresa)
                 .Include(x => x.Usuario)
+                .Include(x => x.FuncionarioLojas)
                 .ToListAsync();
         }
 
@@ -54,7 +57,7 @@ namespace ERP.Infrastructure.Repositories.Funcionario
             return Task.CompletedTask;
         }
 
-        public async Task<(List<FuncionarioModel> item, int total)> ListarPaginado(FiltroFuncionarioDto filtro)
+        public async Task<(List<FuncionarioModel> item, int total)> ListarPaginado(FiltroFuncionarioDto filtro, long idEmpresa)
         {
             var query = _context.Funcionarios.AsQueryable();
             
@@ -65,6 +68,7 @@ namespace ERP.Infrastructure.Repositories.Funcionario
                     c.Nome.ToLower().Contains(termo));
             }
 
+            query = query.Where(c => c.EmpresaId == idEmpresa);
             //query = query.Where(c => c.Usuario.Ativo);
 
             query = query.OrderBy(c => c.Id);

@@ -9,15 +9,15 @@ namespace ERP.Application.Funcionario
     {
         Task<FuncionarioModel> Adicionar(FuncionarioModel tecnico);
 
-        Task<FuncionarioModel?> BuscarPorId(long id);
+        Task<FuncionarioModel?> BuscarPorId(long id, long idEmpresa);
 
         Task<FuncionarioModel?> BuscarPorUsuarioId(string usuarioId);
 
-        Task<List<FuncionarioModel>> Listar();
+        Task<List<FuncionarioModel>> ListarFuncionarioEmpresa(long idEmpresa);
 
         Task Atualizar(FuncionarioModel tecnico);
 
         Task Remover(FuncionarioModel tecnico);
-        Task<(List<FuncionarioModel> item, int total)> ListarPaginado(FiltroFuncionarioDto filtro);
+        Task<(List<FuncionarioModel> item, int total)> ListarPaginado(FiltroFuncionarioDto filtro, long idEmpresa);
     }
 }

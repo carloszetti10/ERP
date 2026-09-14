@@ -16,7 +16,11 @@ namespace ERP.Application.ZHelpers.Constantes
 
             TipoUsuario.AdmLoja => new()
             {
-                Permissoes.AdmLojaListarTodasLojas
+                Permissoes.AdmLojaListarTodasLojas,
+                Permissoes.FuncionarioCriar,
+                Permissoes.FuncionarioVisualizar,
+                Permissoes.FuncionarioAtualizar,
+                Permissoes.FuncionarioExcluir
             },
 
             TipoUsuario.Vendedor => new()

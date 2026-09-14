@@ -9,7 +9,7 @@ namespace ERP.Application.Funcionario
     {
         Task<FuncionarioDto> Criar(CriarFuncionarioDto dto);
         Task<FuncionarioDto?> BuscarPorId(long id);
-        Task<List<FuncionarioDto>> Listar();
+        Task<List<FuncionarioDto>> ListarFuncionarioEmpresa();
         Task<FuncionarioDto> Atualizar(long id, AtualizarFuncionarioDto dto);
         Task Remover(long id);
         Task<ResultadoPaginadoFuncionarioDto> ListarPaginado(FiltroFuncionarioDto filtro);

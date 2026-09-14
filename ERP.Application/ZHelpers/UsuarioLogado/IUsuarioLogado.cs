@@ -20,5 +20,6 @@ namespace ERP.Application.ZHelpers.UsuarioLogado
 
         Task<bool> VerificarSeTemPermissao(string codPermissao);
         bool EhAdministrador();
+        public void RetornarExecaoSeNaoLogado();
     }
 }

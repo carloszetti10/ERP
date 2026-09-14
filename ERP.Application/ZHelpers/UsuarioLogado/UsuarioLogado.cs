@@ -27,7 +27,7 @@ namespace ERP.Application.ZHelpers.UsuarioLogado
             return Usuario?.IsInRole("Administrador") ?? false;
         }
 
-        public string? IdUsuario =>Usuario?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? Usuario?.FindFirst("sub")?.Value;
+        public string? IdUsuario => Usuario?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? Usuario?.FindFirst("sub")?.Value;
 
         public string? UserName =>
             Usuario?.FindFirst(JwtRegisteredClaimNames.Name)?.Value ?? Usuario?.FindFirst("name")?.Value;
@@ -78,6 +78,15 @@ namespace ERP.Application.ZHelpers.UsuarioLogado
             return long.TryParse(valor, out var id) ? id : null;
         }
 
-        
+
+
+
+        public void RetornarExecaoSeNaoLogado()
+        {
+            if (!Autenticado)
+            {
+                throw new UnauthorizedAccessException("Usuário não autenticado.");
+            }
+        }
     }
 }

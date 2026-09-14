@@ -18,7 +18,16 @@ namespace OS.Infrastructure.Data.Seed
                     Nome = Permissoes.VendedorEmitirVenda,
                     Descricao = "Permite Emitir vendas.",
                     Modulo = "Vendedor"
+                },
+
+                // Funcionario
+                new PermissaoModel
+                {
+                    Nome = Permissoes.FuncionarioCriar,
+                    Descricao = "Permite Criar Funcionarios",
+                    Modulo = "Funcionario"
                 }
+
             };  
 
             var nomesExistentes = await context.Permissoes

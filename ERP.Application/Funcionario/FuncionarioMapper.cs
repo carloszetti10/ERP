@@ -26,6 +26,8 @@ namespace ERP.Application.Funcionario
                 UserName = model.Usuario?.UserName ?? string.Empty,
                 Email = model.Usuario?.Email ?? string.Empty,
                 Ativo = model.Usuario?.Ativo ?? false,
+                idVinculosLoja = model.RetornarIdVinculoLojas()
+
             };
         }
     }

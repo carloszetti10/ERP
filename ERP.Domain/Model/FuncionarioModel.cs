@@ -33,6 +33,11 @@
         {
             Nome = nome;
         }
+
+        public List<long> RetornarIdVinculoLojas()
+        {
+            return FuncionarioLojas.Select(x => x.Id).ToList();
+        }
     }
 }
 
