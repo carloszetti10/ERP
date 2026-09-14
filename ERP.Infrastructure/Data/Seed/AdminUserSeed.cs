@@ -1,53 +1,54 @@
-﻿using ERP.Application.Usuario;
-using ERP.Domain.Enums;
 using ERP.Domain.Model;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
+namespace ERP.Infrastructure.Data.Seed;
 
-namespace ERP.Infrastructure.Data.Seed
+public static class AdminUserSeed
 {
-    public static class AdminUserSeed
+    public static async Task SeedAdminAsync(UserManager<UsuarioModel> userManager,
+        DevSeedOptions options, IHostEnvironment environment, ILogger logger)
     {
-        public const string UserName = "ADM";
-
-        public static string GerarSenhaDoDia()
+        // Administrador de desenvolvimento nao e bootstrap de producao. A guarda tambem
+        // protege chamadas diretas ao seed, alem da selecao feita no startup.
+        if (!environment.IsDevelopment())
         {
-            var hoje = DateTime.Now;
-            var calculo = hoje.Day * hoje.Month;
-
-            // Ex.: dia 5, mês 3 -> calculo = 15 -> senha "Adm015"
-            return $"Adm{calculo:000}";
+            logger.LogInformation("Seed de administrador DEV ignorado fora de Development.");
+            return;
         }
 
-        public static async Task SeedAdminAsync(
-            UserManager<UsuarioModel> userManager,
-            IUsuarioRepository usuarioRepository)
+        if (string.IsNullOrWhiteSpace(options.AdminUser))
         {
-            var senhaDoDia = GerarSenhaDoDia();
-            var usuarioAdm = await userManager.FindByNameAsync(UserName);
-
-            if (usuarioAdm == null)
-            {
-                usuarioAdm = new UsuarioModel
-                {
-                    UserName = UserName,
-                    Email = "adm@sistema.local",
-                    EmailConfirmed = true,
-                    Ativo = true
-                };
-
-                var resultado = await userManager.CreateAsync(usuarioAdm, senhaDoDia);
-                if (!resultado.Succeeded)
-                    throw new Exception(string.Join(", ", resultado.Errors.Select(e => e.Description)));
-                //await usuarioRepository.AdicionarPermissaoPorTipoUser(usuarioAdm, TipoUsuario.Administrador, '1');
-            }
-            else
-            {
-                var token = await userManager.GeneratePasswordResetTokenAsync(usuarioAdm);
-                var resultado = await userManager.ResetPasswordAsync(usuarioAdm, token, senhaDoDia);
-                if (!resultado.Succeeded)
-                    throw new Exception(string.Join(", ", resultado.Errors.Select(e => e.Description)));
-            }
+            logger.LogInformation("Seed de administrador DEV nao executado: credencial nao configurada.");
+            return;
         }
+
+        // Idempotencia inclui preservar hash e SecurityStamp. Alterar configuracao de seed
+        // nunca deve servir como reset de senha de uma conta que ja existe.
+        if (await userManager.FindByNameAsync(options.AdminUser) is not null)
+        {
+            logger.LogInformation("Administrador DEV ja existente; credenciais preservadas.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(options.AdminPassword) || string.IsNullOrWhiteSpace(options.AdminEmail))
+        {
+            logger.LogInformation("Seed de administrador DEV nao executado: credencial nao configurada.");
+            return;
+        }
+
+        var user = new UsuarioModel
+        {
+            UserName = options.AdminUser, Email = options.AdminEmail,
+            EmailConfirmed = true, Ativo = true
+        };
+        // CreateAsync aplica os validadores reais do Identity. Nao expor mensagens de
+        // validadores que possam interpolar dados fornecidos na configuracao.
+        var result = await userManager.CreateAsync(user, options.AdminPassword);
+        if (!result.Succeeded)
+            throw new InvalidOperationException("Seed de administrador DEV falhou na validacao do Identity.");
+
+        logger.LogInformation("Seed de administrador DEV executado: usuario criado.");
     }
 }
