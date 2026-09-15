@@ -1,6 +1,5 @@
 
 using ERP.API.Exceptionn;
-using ERP.Api.Authentication;
 using ERP.Application.Auth;
 using ERP.Application.Funcionario;
 using ERP.Application.Permissao;
@@ -82,13 +81,6 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
-
-        // A sessao server-side torna a revogacao imediata mesmo para JWTs ainda nao expirados.
-        // O token de selecao continua com audience e validacao proprias no seu service.
-        options.Events = new JwtBearerEvents
-        {
-            OnTokenValidated = SessionTokenValidation.ValidateAsync
-        };
 
         options.TokenValidationParameters =
             new TokenValidationParameters
@@ -175,9 +167,31 @@ builder.Services.AddSwaggerGen(options =>
 var app = builder.Build();
 app.UseMiddleware<ExceptionMiddleware>();
 
-// Inicializacao centralizada: DEV permite migrations/fixtures; Production exige opt-in
-// apenas para metadados estruturais, sem migrar schema ou criar usuarios automaticamente.
-await DatabaseInitialization.InitializeAsync(app.Services, app.Environment, app.Configuration, app.Logger);
+// Seeds
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+
+    await context.Database.MigrateAsync();
+
+    var roleManager = scope.ServiceProvider
+        .GetRequiredService<RoleManager<IdentityRole>>();
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<UsuarioModel>>();
+
+    var usuarioRepository = scope.ServiceProvider
+        .GetRequiredService<IUsuarioRepository>();
+
+    await RoleSeed.SeedRolesAsync(roleManager);
+    await AdminUserSeed.SeedAdminAsync(userManager, usuarioRepository);
+    await PermissaoSeed.SeedPermissoesAsync(context);
+    //await ParametrosSeed.SeedParamentroAsync(context);
+
+    await EmpresaLojaSeed.SeedAsync(context, userManager);
+}
 
 if (app.Environment.IsDevelopment())
 {
