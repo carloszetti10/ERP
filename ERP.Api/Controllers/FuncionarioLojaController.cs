@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+//[Authorize]
 public class FuncionarioLojaController : ControllerBase
 {
     private readonly IFuncionarioLojaService _service;

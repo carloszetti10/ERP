@@ -23,15 +23,6 @@ namespace ERP.Infrastructure.Repositories.Auth
                 .Include(s => s.RefreshTokens)
                 .FirstOrDefaultAsync(s => s.Id == id);
 
-        // A PK Id restringe o EXISTS a uma sessao. Nao usamos BuscarPorId porque seu Include
-        // carregaria o historico de refresh tokens em toda request. Sem cache: revogacao deve
-        // valer na proxima autenticacao, inclusive para JWTs ainda dentro de sua validade.
-        public Task<bool> EstaAtivaAsync(Guid sessaoId, string usuarioId, DateTime agoraUtc,
-            CancellationToken cancellationToken = default) =>
-            _context.Sessoes.AsNoTracking().AnyAsync(s =>
-                s.Id == sessaoId && s.UsuarioId == usuarioId &&
-                s.RevogadoEm == null && s.ExpiraEm > agoraUtc, cancellationToken);
-
         public async Task<List<SessaoModel>> ListarAtivasDoUsuario(string usuarioId, DateTime agoraUtc) =>
             await _context.Sessoes
                 .Where(s => s.UsuarioId == usuarioId && s.RevogadoEm == null && s.ExpiraEm > agoraUtc)
