@@ -4,36 +4,45 @@ using ERP.Domain.Model.Auth;
 using ERP.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace ERP.Infrastructure.Data.Seed
 {
-    /// <summary>
-    /// Dados de exemplo só pra testar o fluxo de multiempresa/multiloja localmente. Cria:
-    /// - 1 Empresa com 2 Lojas ("Loja Centro" e "Loja Filial")
-    /// - "funcionario1" vinculado só à Loja Centro -> login resolve a loja sozinho (1 loja)
-    /// - "funcionario2" vinculado às duas lojas -> login pede seleção de loja (POST /auth/selecionar-loja)
-    /// Idempotente: roda toda vez que a API sobe, mas só cria o que ainda não existe.
-    /// Senha dos dois: "Demo123" (atende a política configurada no Program.cs).
-    /// </summary>
+    // Fixtures exclusivas de Development. A senha vem de DevSeed:DemoPassword;
+    // usuarios existentes nunca recebem reset, e vinculos existentes sao preservados.
     public static class EmpresaLojaSeed
     {
-        private const string SenhaDemo = "Demo123";
 
-        public static async Task SeedAsync(AppDbContext context, UserManager<UsuarioModel> userManager)
+        public static async Task SeedAsync(AppDbContext context, UserManager<UsuarioModel> userManager,
+            DevSeedOptions options, IHostEnvironment environment, ILogger logger)
         {
+            // A guarda local impede fixtures em Production mesmo se o seed for chamado diretamente.
+            if (!environment.IsDevelopment())
+            {
+                logger.LogInformation("Seed demonstrativo ignorado fora de Development.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(options.DemoPassword))
+            {
+                logger.LogInformation("Seed demonstrativo DEV nao executado: credencial nao configurada.");
+                return;
+            }
             var empresa = await context.Empresas.FirstOrDefaultAsync(e => e.Ativo);
             if (empresa is null)
             {
                 empresa = new EmpresaModel("TESTE");
                 await context.Empresas.AddAsync(empresa);
                 await context.SaveChangesAsync();
+                logger.LogInformation("Seed DEV: empresa criada.");
             }
+            else logger.LogInformation("Seed DEV: empresa ja existente.");
 
-            var lojaCentro = await GarantirLoja(context, empresa.Id, "Loja Centro");
-            var lojaFilial = await GarantirLoja(context, empresa.Id, "Loja Filial");
+            var lojaCentro = await GarantirLoja(context, empresa.Id, "Loja Centro", logger);
+            var lojaFilial = await GarantirLoja(context, empresa.Id, "Loja Filial", logger);
 
             await GarantirFuncionarioComLojas(
-                context, userManager, empresa.Id,
+                context, userManager, empresa.Id, options.DemoPassword, logger,
                 usuarioNome: "funcionario1", nomeFuncionario: "Funcionário Loja Única",
                 lojas: new[] { lojaCentro },
                 permissoesPorLoja: new Dictionary<long, string[]>
@@ -42,7 +51,7 @@ namespace ERP.Infrastructure.Data.Seed
                 });
 
             await GarantirFuncionarioComLojas(
-                context, userManager, empresa.Id,
+                context, userManager, empresa.Id, options.DemoPassword, logger,
                 usuarioNome: "funcionario2", nomeFuncionario: "Funcionário Multi-Loja",
                 lojas: new[] { lojaCentro, lojaFilial },
                 // Permissão diferente por loja, de propósito, pra deixar visível no Access
@@ -55,14 +64,19 @@ namespace ERP.Infrastructure.Data.Seed
                 });
         }
 
-        private static async Task<LojaModel> GarantirLoja(AppDbContext context, long empresaId, string nome)
+        private static async Task<LojaModel> GarantirLoja(AppDbContext context, long empresaId, string nome, ILogger logger)
         {
             var loja = await context.Lojas.FirstOrDefaultAsync(l => l.EmpresaId == empresaId && l.Nome == nome);
-            if (loja is not null) return loja;
+            if (loja is not null)
+            {
+                logger.LogInformation("Seed DEV: loja ja existente.");
+                return loja;
+            }
 
             loja = new LojaModel(empresaId, nome, "12333");
             await context.Lojas.AddAsync(loja);
             await context.SaveChangesAsync();
+            logger.LogInformation("Seed DEV: loja criada.");
             return loja;
         }
 
@@ -70,6 +84,8 @@ namespace ERP.Infrastructure.Data.Seed
             AppDbContext context,
             UserManager<UsuarioModel> userManager,
             long empresaId,
+            string senhaDemo,
+            ILogger logger,
             string usuarioNome,
             string nomeFuncionario,
             LojaModel[] lojas,
@@ -86,11 +102,13 @@ namespace ERP.Infrastructure.Data.Seed
                     Ativo = true
                 };
 
-                var resultado = await userManager.CreateAsync(usuario, SenhaDemo);
+                var resultado = await userManager.CreateAsync(usuario, senhaDemo);
                 if (!resultado.Succeeded)
-                    throw new Exception(string.Join(", ", resultado.Errors.Select(e => e.Description)));
+                    throw new InvalidOperationException("Seed de usuario DEV falhou na validacao do Identity.");
             }
 
+            // Usuario existente e reutilizado sem mudar PasswordHash ou SecurityStamp.
+            logger.LogInformation("Seed DEV: usuario disponivel; credenciais existentes preservadas.");
             var funcionario = await context.Funcionarios.FirstOrDefaultAsync(f => f.UsuarioId == usuario.Id);
             if (funcionario is null)
             {
@@ -99,6 +117,7 @@ namespace ERP.Infrastructure.Data.Seed
                 await context.SaveChangesAsync();
             }
 
+            logger.LogInformation("Seed DEV: funcionario disponivel sem duplicacao.");
             foreach (var loja in lojas)
             {
                 var vinculo = await context.FuncionarioLojas
@@ -111,6 +130,7 @@ namespace ERP.Infrastructure.Data.Seed
                     await context.SaveChangesAsync();
                 }
 
+                logger.LogInformation("Seed DEV: vinculo de loja disponivel sem duplicacao.");
                 if (permissoesPorLoja.TryGetValue(loja.Id, out var permissoes) && permissoes.Length > 0)
                 {
                     var jaTem = await context.FuncionarioLojaClaims

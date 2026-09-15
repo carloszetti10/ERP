@@ -2,14 +2,16 @@
 using ERP.Domain.Model;
 using ERP.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 
 namespace OS.Infrastructure.Data.Seed
 {
     public static class PermissaoSeed
     {
-        public static async Task SeedPermissoesAsync(AppDbContext context)
+        public static async Task SeedPermissoesAsync(AppDbContext context, ILogger logger)
         {
+            // Metadados estruturais idempotentes; nao criam contas nem dados demonstrativos.
             var permissoes = new List<PermissaoModel>
             {
                 // Vendedor
@@ -30,7 +32,7 @@ namespace OS.Infrastructure.Data.Seed
 
             };  
 
-            var nomesExistentes = await context.Permissoes
+            var nomesExistentes = await context.Permissoes.AsNoTracking()
                 .Select(p => p.Nome)
                 .ToListAsync();
 
@@ -42,7 +44,9 @@ namespace OS.Infrastructure.Data.Seed
             {
                 await context.Permissoes.AddRangeAsync(permissoesNovas);
                 await context.SaveChangesAsync();
+                logger.LogInformation("Seed estrutural de permissoes executado: {Count} criadas.", permissoesNovas.Count);
             }
+            else logger.LogInformation("Seed estrutural de permissoes ignorado: entidades ja existentes.");
         }
     }
 }
